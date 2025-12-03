@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Diary Blog</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .entry { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+        .media { max-width: 300px; margin: 10px; }
+        #calendar { margin: 20px 0; }
+        #entries { margin-top: 20px; }
+        form { margin-bottom: 20px; }
+        button { margin: 5px; padding: 10px; }
+    </style>
+</head>
+<body>
+    <h1>My Personal Diary Blog</h1>
+    
+    <!-- Calendar for navigation -->
+    <div id="calendar">
+        <h2>Select Date</h2>
+        <input type="date" id="datePicker" onchange="loadEntries()">
+        <button onclick="loadEntries()">Load Entries</button>
+    </div>
+    
+    <!-- Form to add new entry -->
+    <form id="entryForm">
+        <h2>Add New Entry</h2>
+        <textarea id="textEntry" placeholder="Write your diary entry..." rows="4" cols="50"></textarea><br>
+        <label>Upload Photo:</label>
+        <input type="file" id="photoUpload" accept="image/*"><br>
+        <label>Upload Video:</label>
+        <input type="file" id="videoUpload" accept="video/*"><br>
+        <button type="submit">Save Entry</button>
+    </form>
+    
+    <!-- Display area for entries -->
+    <div id="entries">
+        <h2>Entries</h2>
+        <!-- Entries will be loaded here -->
+    </div>
+
+    <script>
+        // Load entries from localStorage
+        function loadEntries() {
+            const date = document.getElementById('datePicker').value;
+            const entries = JSON.parse(localStorage.getItem('diaryEntries') || '[]');
+            const filteredEntries = date ? entries.filter(e => e.date.startsWith(date)) : entries;
+            displayEntries(filteredEntries);
+        }
+
+        // Display entries
+        function displayEntries(entries) {
+            const container = document.getElementById('entries');
+            container.innerHTML = '<h2>Entries</h2>';
+            entries.forEach(entry => {
+                const div = document.createElement('div');
+                div.className = 'entry';
+                div.innerHTML = `
+                    <p><strong>${entry.date} ${entry.time}</strong></p>
+                    <p>${entry.text}</p>
+                    ${entry.photo ? `<img src="${entry.photo}" class="media" alt="Photo">` : ''}
+                    ${entry.video ? `<video controls class="media"><source src="${entry.video}" type="video/mp4"></video>` : ''}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Handle form submission
+        document.getElementById('entryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const text = document.getElementById('textEntry').value;
+            const photoFile = document.getElementById('photoUpload').files[0];
+            const videoFile = document.getElementById('videoUpload').files[0];
+            
+            const now = new Date();
+            const date = now.toISOString().split('T')[0]; // YYYY-MM-DD
+            const time = now.toTimeString().split(' ')[0]; // HH:MM:SS
+            
+            const entry = { date, time, text };
+            
+            // Handle photo upload (convert to data URL)
+            if (photoFile) {
+                const reader = new FileReader();
+                reader.onload = function() {
+                    entry.photo = reader.result;
+                    saveEntry(entry);
+                };
+                reader.readAsDataURL(photoFile);
+            } else {
+                saveEntry(entry);
+            }
+            
+            // Handle video upload (convert to data URL)
+            if (videoFile) {
+                const reader = new FileReader();
+                reader.onload = function() {
+                    entry.video = reader.result;
+                    saveEntry(entry);
+                };
+                reader.readAsDataURL(videoFile);
+            } else {
+                saveEntry(entry);
+            }
+        });
+
+        // Save entry to localStorage
+        function saveEntry(entry) {
+            const entries = JSON.parse(localStorage.getItem('diaryEntries') || '[]');
+            entries.push(entry);
+            localStorage.setItem('diaryEntries', JSON.stringify(entries));
+            loadEntries(); // Refresh display
+            document.getElementById('entryForm').reset(); // Clear form
+        }
+
+        // Initial load
+        loadEntries();
+    </script>
+</body>
+</html>
